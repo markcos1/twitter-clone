@@ -1,0 +1,368 @@
+    <!DOCTYPE html>
+    <html lang="pt-BR">
+    <head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MiniTwitter - Rede Social</title>
+    <style>
+        * { box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+        body { margin: 0; background-color: #f0f2f5; color: #1c1e21; }
+        .navbar { background: #1d9bf0; color: white; padding: 14px 24px; display: flex; justify-content: space-between; align-items: center; box-shadow: 0 2px 4px rgba(0,0,0,0.1); }
+        .navbar-brand { font-size: 20px; font-weight: bold; }
+        .container { max-width: 1100px; margin: 24px auto; padding: 0 16px; }
+        .grid { display: grid; grid-template-columns: 260px 1fr 260px; gap: 20px; }
+        @media (max-width: 850px) { .grid { grid-template-columns: 1fr; } }
+        .card { background: white; border-radius: 12px; padding: 18px; box-shadow: 0 2px 6px rgba(0,0,0,0.06); margin-bottom: 16px; }
+        .auth-box { max-width: 400px; margin: 40px auto; }
+        .tabs { display: flex; border-bottom: 1px solid #ddd; margin-bottom: 16px; }
+        .tab-btn { flex: 1; padding: 10px; border: none; background: none; font-weight: bold; cursor: pointer; color: #65676b; border-bottom: 3px solid transparent; }
+        .tab-btn.active { color: #1d9bf0; border-bottom-color: #1d9bf0; }
+        input, textarea { width: 100%; padding: 10px; margin-bottom: 10px; border: 1px solid #ccd0d5; border-radius: 8px; font-size: 14px; }
+        .btn { padding: 8px 16px; border: none; border-radius: 20px; font-weight: bold; cursor: pointer; font-size: 14px; transition: 0.2s; }
+        .btn-primary { background: #1d9bf0; color: white; }
+        .btn-primary:hover { background: #1a8cd8; }
+        .btn-success { background: #00ba7c; color: white; width: 100%; }
+        .btn-light { background: white; color: #1d9bf0; }
+        .btn-outline { background: transparent; border: 1px solid #1d9bf0; color: #1d9bf0; }
+        .btn-danger { background: #f91880; color: white; }
+        .btn-outline-danger { background: transparent; border: 1px solid #f91880; color: #f91880; }
+        .btn-sm { padding: 5px 12px; font-size: 12px; }
+        .d-none { display: none !important; }
+        .avatar-img { width: 48px; height: 48px; object-fit: cover; border-radius: 50%; background: #1d9bf0; color: white; display: inline-flex; align-items: center; justify-content: center; font-weight: bold; font-size: 18px; }
+        .stats { display: flex; justify-content: space-around; border-top: 1px solid #eee; border-bottom: 1px solid #eee; padding: 10px 0; margin: 12px 0; text-align: center; }
+        .post-header { display: flex; align-items: center; gap: 10px; margin-bottom: 8px; }
+        .user-row { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; }
+        .comment-box { background: #f7f9f9; padding: 8px 12px; border-radius: 8px; margin-top: 10px; }
+        .comment-item { font-size: 13px; margin-bottom: 6px; }
+        .comment-form { display: flex; gap: 6px; margin-top: 8px; }
+        .comment-form input { margin-bottom: 0; }
+        .modal-backdrop { position: fixed; inset: 0; background: rgba(0,0,0,0.5); display: flex; align-items: center; justify-content: center; z-index: 1000; }
+        .modal-card { background: white; padding: 24px; border-radius: 12px; width: 100%; max-width: 420px; }
+    </style>
+    </head>
+    <body>
+
+    <nav class="navbar">
+    <span class="navbar-brand">🐦 MiniTwitter</span>
+    <div id="nav-actions" class="d-none">
+        <button class="btn btn-light btn-sm" onclick="openModal()">Editar Perfil</button>
+        <button class="btn btn-light btn-sm" onclick="logoutUser()">Sair</button>
+    </div>
+    </nav>
+
+    <div class="container">
+    <!-- TELA DE LOGIN / CADASTRO -->
+    <div id="auth-section" class="auth-box">
+        <div class="card">
+        <div class="tabs">
+            <button id="tab-login-btn" class="tab-btn active" onclick="switchTab('login')">Entrar</button>
+            <button id="tab-reg-btn" class="tab-btn" onclick="switchTab('register')">Criar Conta</button>
+        </div>
+        <div id="login-tab">
+            <input type="text" id="login-user" placeholder="Nome de usuário">
+            <input type="password" id="login-pass" placeholder="Senha">
+            <button class="btn btn-primary" style="width:100%" onclick="loginUser()">Entrar</button>
+        </div>
+        <div id="register-tab" class="d-none">
+            <input type="text" id="reg-name" placeholder="Seu Nome">
+            <input type="text" id="reg-user" placeholder="Nome de usuário (sem @)">
+            <input type="password" id="reg-pass" placeholder="Senha (mín. 4 caracteres)">
+            <button class="btn btn-success" onclick="registerUser()">Cadastrar</button>
+        </div>
+        <div id="auth-error" style="color: #e0245e; font-size: 13px; margin-top: 10px;"></div>
+        </div>
+    </div>
+
+    <!-- ÁREA LOGADA -->
+    <div id="app-section" class="grid d-none">
+        <div>
+        <div class="card" style="text-align: center;">
+            <div id="my-avatar-box" style="margin-bottom: 8px;"></div>
+            <h3 id="my-name" style="margin: 0;"></h3>
+            <small id="my-username" style="color: #65676b;"></small>
+            <div class="stats">
+            <div><strong id="following-count">0</strong><br><small style="color: #65676b;">Seguindo</small></div>
+            <div><strong id="followers-count">0</strong><br><small style="color: #65676b;">Seguidores</small></div>
+            </div>
+            <div style="text-align: left; font-size: 13px;">
+            <strong>Seguindo:</strong>
+            <div id="following-list" style="color: #65676b; margin-bottom: 8px;"></div>
+            <strong>Seguidores:</strong>
+            <div id="followers-list" style="color: #65676b;"></div>
+            </div>
+        </div>
+        </div>
+
+        <div>
+        <div class="card">
+            <textarea id="post-content" rows="3" maxlength="280" placeholder="O que está acontecendo?"></textarea>
+            <div style="text-align: right;">
+            <button class="btn btn-primary" onclick="createPost()">Postar</button>
+            </div>
+        </div>
+        <h4 style="color: #65676b; margin: 0 0 12px 4px;">Feed (Pessoas que você segue)</h4>
+        <div id="feed-list"></div>
+        </div>
+
+        <div>
+        <div class="card">
+            <h4 style="margin-top: 0;">Descobrir pessoas</h4>
+            <div id="users-list"></div>
+        </div>
+        </div>
+    </div>
+    </div>
+
+    <!-- MODAL EDITAR PERFIL -->
+    <div id="profileModal" class="modal-backdrop d-none">
+    <div class="modal-card">
+        <h3 style="margin-top: 0;">Configurações de Perfil</h3>
+        <label style="font-size: 13px;">Novo Nome (opcional)</label>
+        <input type="text" id="edit-name" placeholder="Deixe em branco para manter">
+        <label style="font-size: 13px;">Nova Senha (opcional)</label>
+        <input type="password" id="edit-pass" placeholder="Deixe em branco para manter">
+        <label style="font-size: 13px;">Foto de Perfil (opcional)</label>
+        <input type="file" id="edit-avatar" accept="image/*">
+        <div style="display: flex; justify-content: flex-end; gap: 8px; margin-top: 12px;">
+        <button class="btn btn-outline" onclick="closeModal()">Cancelar</button>
+        <button class="btn btn-primary" onclick="updateProfile()">Salvar Alterações</button>
+        </div>
+    </div>
+    </div>
+
+    <script>
+    function switchTab(tab) {
+    document.getElementById('auth-error').innerText = '';
+    const isLogin = tab === 'login';
+    document.getElementById('login-tab').classList.toggle('d-none', !isLogin);
+    document.getElementById('register-tab').classList.toggle('d-none', isLogin);
+    document.getElementById('tab-login-btn').classList.toggle('active', isLogin);
+    document.getElementById('tab-reg-btn').classList.toggle('active', !isLogin);
+    }
+
+    function openModal() { document.getElementById('profileModal').classList.remove('d-none'); }
+    function closeModal() { document.getElementById('profileModal').classList.add('d-none'); }
+
+    function getCookie(name) {
+    let cookieValue = null;
+    if (document.cookie && document.cookie !== '') {
+        const cookies = document.cookie.split(';');
+        for (let i = 0; i < cookies.length; i++) {
+        const cookie = cookies[i].trim();
+        if (cookie.substring(0, name.length + 1) === (name + '=')) {
+            cookieValue = decodeURIComponent(cookie.substring(name.length + 1));
+            break;
+        }
+        }
+    }
+    return cookieValue;
+    }
+
+    async function apiFetch(url, options) {
+    options = options || {};
+    options.headers = options.headers || {};
+    options.headers['X-CSRFToken'] = getCookie('csrftoken');
+    if (!(options.body instanceof FormData)) {
+        options.headers['Content-Type'] = 'application/json';
+    }
+    return fetch(url, options);
+    }
+
+    function createAvatarNode(url, name) {
+    if (url) {
+        const img = document.createElement('img');
+        img.src = url;
+        img.className = 'avatar-img';
+        return img;
+    }
+    const div = document.createElement('div');
+    div.className = 'avatar-img';
+    div.innerText = (name || 'U').charAt(0).toUpperCase();
+    return div;
+    }
+
+    async function checkAuth() {
+    const res = await fetch('/api/profile/');
+    const isAuth = res.ok;
+    document.getElementById('auth-section').classList.toggle('d-none', isAuth);
+    document.getElementById('app-section').classList.toggle('d-none', !isAuth);
+    document.getElementById('nav-actions').classList.toggle('d-none', !isAuth);
+    if (isAuth) loadAll();
+    }
+
+    async function loginUser() {
+    const res = await apiFetch('/api/login/', {
+        method: 'POST',
+        body: JSON.stringify({
+        username: document.getElementById('login-user').value.trim(),
+        password: document.getElementById('login-pass').value
+        })
+    });
+    if (res.ok) checkAuth();
+    else document.getElementById('auth-error').innerText = 'Usuário ou senha incorretos.';
+    }
+
+    async function registerUser() {
+    const res = await apiFetch('/api/register/', {
+        method: 'POST',
+        body: JSON.stringify({
+        first_name: document.getElementById('reg-name').value.trim(),
+        username: document.getElementById('reg-user').value.trim(),
+        password: document.getElementById('reg-pass').value
+        })
+    });
+    if (res.ok) checkAuth();
+    else document.getElementById('auth-error').innerText = 'Erro ao cadastrar. Verifique se o usuário já existe.';
+    }
+
+
+    async function logoutUser() {
+    await apiFetch('/api/logout/', { method: 'POST' });
+    checkAuth();
+    }
+    async function loadProfile() {
+    const res = await fetch('/api/profile/');
+    const data = await res.json();
+    const avatarBox = document.getElementById('my-avatar-box');
+    avatarBox.innerHTML = '';
+    avatarBox.appendChild(createAvatarNode(data.avatar, data.first_name));
+    document.getElementById('my-name').innerText = data.first_name;
+    document.getElementById('my-username').innerText = '@' + data.username;
+    document.getElementById('following-count').innerText = data.following.length;
+    document.getElementById('followers-count').innerText = data.followers.length;
+    document.getElementById('following-list').innerText = data.following.map(u => '@' + u.username).join(', ') || 'Ninguém ainda';
+    document.getElementById('followers-list').innerText = data.followers.map(u => '@' + u.username).join(', ') || 'Nenhum ainda';
+    }
+    async function updateProfile() {
+    const formData = new FormData();
+    const name = document.getElementById('edit-name').value.trim();
+    const pass = document.getElementById('edit-pass').value;
+    const avatarFile = document.getElementById('edit-avatar').files.item(0);
+    if (name) formData.append('first_name', name);
+    if (pass) formData.append('password', pass);
+    if (avatarFile) formData.append('avatar', avatarFile);
+    const res = await apiFetch('/api/profile/', { method: 'PATCH', body: formData });
+    if (res.ok) {
+    document.getElementById('edit-name').value = '';
+    document.getElementById('edit-pass').value = '';
+    document.getElementById('edit-avatar').value = '';
+    closeModal();
+    loadAll();
+    }
+    }
+    async function loadUsers() {
+    const res = await fetch('/api/users/');
+    const users = await res.json();
+    const container = document.getElementById('users-list');
+    container.innerHTML = '';
+    if (!users.length) {
+    container.innerText = 'Nenhum outro usuário cadastrado ainda.';
+    return;
+    }
+    users.forEach(u => {
+    const row = document.createElement('div');
+    row.className = 'user-row';
+    const info = document.createElement('div');
+    const strong = document.createElement('strong');
+    strong.innerText = u.name;
+    const br = document.createElement('br');
+    const small = document.createElement('small');
+    small.style.color = '#65676b';
+    small.innerText = '@' + u.username;
+    info.append(strong, br, small);
+    const btn = document.createElement('button');
+    btn.className = 'btn btn-sm ' + (u.is_following ? 'btn-outline' : 'btn-primary');
+    btn.innerText = u.is_following ? 'Seguindo' : 'Seguir';
+    btn.onclick = () => toggleFollow(u.id);
+    row.append(info, btn);
+    container.appendChild(row);
+    });
+    }
+    async function toggleFollow(userId) {
+    await apiFetch('/api/users/' + userId + '/follow/', { method: 'POST' });
+    loadAll();
+    }
+    async function createPost() {
+    const input = document.getElementById('post-content');
+    if (!input.value.trim()) return;
+    await apiFetch('/api/posts/', { method: 'POST', body: JSON.stringify({ content: input.value }) });
+    input.value = '';
+    loadFeed();
+    }
+    async function toggleLike(postId) {
+    await apiFetch('/api/posts/' + postId + '/like/', { method: 'POST' });
+    loadFeed();
+    }
+    async function addComment(postId, text) {
+    if (!text.trim()) return;
+    await apiFetch('/api/posts/' + postId + '/comment/', { method: 'POST', body: JSON.stringify({ content: text }) });
+    loadFeed();
+    }
+    async function loadFeed() {
+    const res = await fetch('/api/posts/');
+    const posts = await res.json();
+    const container = document.getElementById('feed-list');
+    container.innerHTML = '';
+    if (!posts.length) {
+    const empty = document.createElement('div');
+    empty.className = 'card';
+    empty.style.color = '#65676b';
+    empty.style.textAlign = 'center';
+    empty.innerText = 'Nenhuma postagem no feed ainda. Siga pessoas ou escreva algo!';
+    container.appendChild(empty);
+    return;
+    }
+    posts.forEach(p => {
+    const card = document.createElement('div');
+    card.className = 'card';
+    const header = document.createElement('div');
+    header.className = 'post-header';
+    const userDiv = document.createElement('div');
+    const nameEl = document.createElement('strong');
+    nameEl.innerText = p.author_name + ' ';
+    const userEl = document.createElement('small');
+    userEl.style.color = '#65676b';
+    userEl.innerText = '@' + p.author_username;
+    userDiv.append(nameEl, userEl);
+    header.append(createAvatarNode(p.author_avatar, p.author_name), userDiv);
+    const content = document.createElement('p');
+    content.style.margin = '8px 0 12px 0';
+    content.innerText = p.content;
+    const likeBtn = document.createElement('button');
+    likeBtn.className = 'btn btn-sm ' + (p.is_liked ? 'btn-danger' : 'btn-outline-danger');
+    likeBtn.innerText = '❤️ ' + p.likes_count;
+    likeBtn.onclick = () => toggleLike(p.id);
+    const commentBox = document.createElement('div');
+    commentBox.className = 'comment-box';
+    p.comments.forEach(c => {
+    const item = document.createElement('div');
+    item.className = 'comment-item';
+    const author = document.createElement('strong');
+    author.innerText = '@' + c.author_username + ': ';
+    item.append(author, document.createTextNode(c.content));
+    commentBox.appendChild(item);
+    });
+    const form = document.createElement('div');
+    form.className = 'comment-form';
+    const input = document.createElement('input');
+    input.type = 'text';
+    input.placeholder = 'Escreva um comentário...';
+    const sendBtn = document.createElement('button');
+    sendBtn.className = 'btn btn-sm btn-primary';
+    sendBtn.innerText = 'Enviar';
+    sendBtn.onclick = () => addComment(p.id, input.value);
+    form.append(input, sendBtn);
+    commentBox.appendChild(form);
+    card.append(header, content, likeBtn, commentBox);
+    container.appendChild(card);
+    });
+    }
+    function loadAll() {
+    loadProfile();
+    loadUsers();
+    loadFeed();
+    }
+    checkAuth();
+    </script>   
+    </body>
+    </html>
